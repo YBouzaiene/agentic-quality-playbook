@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Enforces that every commit message starts with an issue reference.
+# Accepted: "#431 text", "PROJ-431 text". Merge/revert/fixup commits are allowed.
+set -euo pipefail
+
+msg_file="$1"
+first_line="$(head -n1 "$msg_file")"
+
+if [[ "$first_line" =~ ^(Merge|Revert|fixup!|squash!) ]]; then
+  exit 0
+fi
+
+if [[ ! "$first_line" =~ ^(#[0-9]+|[A-Z][A-Z0-9]+-[0-9]+)[[:space:]].{3,} ]]; then
+  cat >&2 <<MSG
+error: commit message must start with an issue reference.
+
+  Good:  #431 Add REST endpoints and implementation
+  Good:  PROJ-431 Fix null handling in label view
+  Yours: ${first_line}
+
+(Bypass only in emergencies with: git commit --no-verify)
+MSG
+  exit 1
+fi

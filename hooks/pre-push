@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Rejects pushes of branches that do not follow the naming convention.
+# Allowed: main, master, develop, release/<x>, <type>/<issue>_<short_name>
+# where <type> is one of: issues, feature, bug, maint
+set -euo pipefail
+
+pattern='^(main|master|develop|release/[A-Za-z0-9._-]+|(issues|feature|bug|maint)/[0-9]+_[a-z0-9_]+)$'
+
+while read -r local_ref _local_sha _remote_ref _remote_sha; do
+  branch="${local_ref#refs/heads/}"
+  # Skip tag pushes and deletions.
+  [[ "$local_ref" == refs/heads/* ]] || continue
+  if [[ ! "$branch" =~ $pattern ]]; then
+    cat >&2 <<MSG
+error: branch name '$branch' does not follow the convention.
+
+  Expected: <type>/<issue>_<short_name>   (type: issues | feature | bug | maint)
+  Example:  issues/431_rest_endpoints
+
+Rename with: git branch -m <new-name>
+MSG
+    exit 1
+  fi
+done

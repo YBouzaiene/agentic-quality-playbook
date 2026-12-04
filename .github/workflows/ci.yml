@@ -1,0 +1,49 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  structure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Required files exist
+        run: |
+          set -e
+          for f in README.md LICENSE CONTRIBUTING.md templates/AGENTS.md \
+                   templates/tickets/bug.md templates/tickets/feature.md templates/tickets/maintenance.md \
+                   hooks/commit-msg hooks/pre-push scripts/setup-git.sh scripts/new-worktree.sh \
+                   .github/PULL_REQUEST_TEMPLATE.md; do
+            test -f "$f" || { echo "missing: $f"; exit 1; }
+          done
+          for n in 01 02 03 04 05 06 07 08; do
+            ls docs/practices/${n}-*.md >/dev/null
+          done
+      - name: Relative markdown links resolve
+        run: |
+          python3 - <<'PY'
+          import re, pathlib, sys
+          bad = 0
+          for p in pathlib.Path('.').rglob('*.md'):
+              if '.git/' in str(p): continue
+              for target in re.findall(r'\]\(([^)#\s]+)', p.read_text(encoding='utf-8')):
+                  if re.match(r'^(https?:|mailto:)', target): continue
+                  if not (p.parent / target).exists():
+                      print(f'{p}: broken link -> {target}'); bad += 1
+          sys.exit(1 if bad else 0)
+          PY
+
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ShellCheck
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
+          shellcheck hooks/* scripts/*.sh
