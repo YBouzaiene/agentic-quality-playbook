@@ -13,7 +13,7 @@ Agents make you faster. They do **not** make you responsible any less. This play
 
 > 📄 **practical Presentation & Summary:** [agentic_quality_playbook.pdf
 ](agentic_quality_playbook.pdf
-)   **Important for every software Developer**
+)   **      :Important for every software Developer !!!!!!!**
 
 
 
